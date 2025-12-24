@@ -1,0 +1,147 @@
+--================================
+-- RUDPAD BY PPRD
+-- Vehicle Bring to TARGET (REAL)
+--================================
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local lp = Players.LocalPlayer
+
+-- Anti double load
+if game.CoreGui:FindFirstChild("RUDPAD_BY_PPRD") then
+	game.CoreGui.RUDPAD_BY_PPRD:Destroy()
+end
+
+-- GUI
+local gui = Instance.new("ScreenGui", game.CoreGui)
+gui.Name = "RUDPAD_BY_PPRD"
+
+local main = Instance.new("Frame", gui)
+main.Size = UDim2.new(0,420,0,280)
+main.Position = UDim2.new(0.5,-210,0.5,-140)
+main.BackgroundColor3 = Color3.fromRGB(10,10,10)
+main.Active = true
+main.Draggable = true
+
+-- Rainbow stroke
+local stroke = Instance.new("UIStroke", main)
+stroke.Thickness = 2
+task.spawn(function()
+	local h=0
+	while true do
+		h=(h+1)%360
+		stroke.Color = Color3.fromHSV(h/360,1,1)
+		task.wait(0.03)
+	end
+end)
+
+-- Title
+local title = Instance.new("TextLabel", main)
+title.Size = UDim2.new(1,0,0,40)
+title.BackgroundTransparency = 1
+title.Text = "RUDPAD BY PPRD"
+title.TextColor3 = Color3.new(1,1,1)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 18
+
+-- Target box
+local targetBox = Instance.new("TextBox", main)
+targetBox.Size = UDim2.new(1,-40,0,35)
+targetBox.Position = UDim2.new(0,20,50)
+targetBox.PlaceholderText = "Target Player Name"
+targetBox.BackgroundColor3 = Color3.fromRGB(20,20,20)
+targetBox.TextColor3 = Color3.new(1,1,1)
+targetBox.ClearTextOnFocus = false
+targetBox.Font = Enum.Font.Gotham
+targetBox.TextSize = 14
+
+-- Button maker
+local function btn(text,y)
+	local b = Instance.new("TextButton", main)
+	b.Size = UDim2.new(1,-40,0,40)
+	b.Position = UDim2.new(0,20,y)
+	b.BackgroundColor3 = Color3.fromRGB(25,25,25)
+	b.TextColor3 = Color3.new(1,1,1)
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 14
+	b.Text = text
+	return b
+end
+
+local connectBtn = btn("CONNECT VEHICLE", 100)
+local followBtn  = btn("FOLLOW TARGET : OFF", 155)
+
+-- Get target
+local function getTarget()
+	for _,p in pairs(Players:GetPlayers()) do
+		if p.Name:lower():sub(1,#targetBox.Text) == targetBox.Text:lower() then
+			return p
+		end
+	end
+end
+
+-- Logic
+local vehicle
+local followConn
+local following = false
+
+connectBtn.MouseButton1Click:Connect(function()
+	local char = lp.Character
+	if not char then return end
+	local hum = char:FindFirstChild("Humanoid")
+	if not hum then return end
+
+	for _,v in pairs(workspace:GetDescendants()) do
+		if (v:IsA("VehicleSeat") or v:IsA("Seat")) and not v.Occupant then
+			v:Sit(hum)
+			task.wait(0.3)
+
+			local model = v:FindFirstAncestorOfClass("Model")
+			if model then
+				model.PrimaryPart = model.PrimaryPart or v
+				vehicle = model
+				connectBtn.Text = "VEHICLE CONNECTED"
+				return
+			end
+		end
+	end
+	connectBtn.Text = "NO VEHICLE FOUND"
+end)
+
+followBtn.MouseButton1Click:Connect(function()
+	local target = getTarget()
+	if not target or not target.Character then return end
+	local thrp = target.Character:FindFirstChild("HumanoidRootPart")
+	if not thrp or not vehicle then return end
+
+	following = not following
+	followBtn.Text = following and "FOLLOW TARGET : ON" or "FOLLOW TARGET : OFF"
+
+	if following then
+		followConn = RunService.Heartbeat:Connect(function()
+			if vehicle and vehicle.PrimaryPart and thrp then
+				vehicle:SetPrimaryPartCFrame(
+					thrp.CFrame * CFrame.new(0,0,-10)
+				)
+			end
+		end)
+	else
+		if followConn then followConn:Disconnect() end
+	end
+end)
+
+-- Toggle GUI
+local toggle = Instance.new("TextButton", gui)
+toggle.Size = UDim2.new(0,130,0,35)
+toggle.Position = UDim2.new(1,-140,0,20)
+toggle.BackgroundColor3 = Color3.fromRGB(0,0,0)
+toggle.Text = "RUDPAD"
+toggle.TextColor3 = Color3.new(1,1,1)
+toggle.Font = Enum.Font.GothamBold
+toggle.TextSize = 14
+
+local open=true
+toggle.MouseButton1Click:Connect(function()
+	open=not open
+	main.Visible=open
+end)
